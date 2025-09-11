@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BidMaster - Online Bidding System</title>
+
+    <!-- Add these lines in the head section -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        #userStatus {
+            display: flex;
+            align-items: center;
+            margin-right: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="/" class="logo">
+                    <i class="fas fa-gavel"></i>
+                    <span>BidMaster</span>
+                </a>
+                <nav>
+                    <ul>
+                        <li><a href="#" onclick="loadAuctions()">Home</a></li>
+                        <li><a href="#" onclick="showCreateAuctionModal()">Create Auction</a></li>
+                        <li><a href="#" onclick="loadMyAuctions()">My Auctions</a></li>
+                    </ul>
+                </nav>
+                <div id="userStatus">
+                    <span id="usernameDisplay"></span>
+                </div>
+                <div class="auth-buttons" id="authButtons">
+                    <button class="btn btn-outline" onclick="showLoginModal()">Login</button>
+                    <button class="btn btn-primary" onclick="showRegisterModal()">Register</button>
+                </div>
+                <div id="userActions" style="display: none;">
+                    <button class="btn btn-outline" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>Discover Unique Items & Place Your Bids</h1>
+            <p>Join thousands of users in our exciting online auctions for rare collectibles, electronics, art, and more.</p>
+            <button class="btn btn-primary" onclick="loadAuctions()">Explore Live Auctions</button>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <section class="section">
+        <div class="container">
+            <div id="contentArea">
+                <!-- Content will be loaded here dynamically -->
+                <div class="featured-section">
+                    <div class="section-title">
+                        <h2>Featured Auctions</h2>
+                        <p>Check out these exclusive items with active bidding</p>
+                    </div>
+                    <div class="empty-state">
+                        <i class="fas fa-box-open"></i>
+                        <h3>No Active Auctions</h3>
+                        <p>There are currently no active auctions. Be the first to create one!</p>
+                        <button class="btn btn-primary" onclick="showCreateAuctionModal()">
+                            <i class="fas fa-plus"></i> Create Auction
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Login</h2>
+            <div class="form-group">
+                <label for="loginUsername">Username</label>
+                <input type="text" id="loginUsername" required>
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" required>
+            </div>
+            <button class="btn btn-primary" onclick="login()">Login</button>
+            <p id="loginMessage"></p>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('registerModal')">&times;</span>
+            <h2>Register</h2>
+            <div class="form-group">
+                <label for="registerUsername">Username</label>
+                <input type="text" id="registerUsername" required>
+            </div>
+            <div class="form-group">
+                <label for="registerPassword">Password</label>
+                <input type="password" id="registerPassword" required>
+            </div>
+            <button class="btn btn-primary" onclick="register()">Register</button>
+            <p id="registerMessage"></p>
+        </div>
+    </div>
+
+    <!-- Create Auction Modal -->
+    <div id="createAuctionModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('createAuctionModal')">&times;</span>
+            <h2>Create New Auction</h2>
+            <div class="form-group">
+                <label for="auctionTitle">Title</label>
+                <input type="text" id="auctionTitle" required>
+            </div>
+            <div class="form-group">
+                <label for="auctionDescription">Description</label>
+                <input type="text" id="auctionDescription" required>
+            </div>
+            <div class="form-group">
+                <label for="auctionStartPrice">Starting Price ($)</label>
+                <input type="number" id="auctionStartPrice" required min="0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label for="auctionDuration">Duration (hours)</label>
+                <input type="number" id="auctionDuration" value="24" min="1">
+            </div>
+            <button class="btn btn-primary" onclick="createAuction()">Create Auction</button>
+            <p id="createAuctionMessage"></p>
+        </div>
+    </div>
+
+    <!-- Bid Modal -->
+    <div id="bidModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('bidModal')">&times;</span>
+            <h2>Place Bid</h2>
+            <p id="bidAuctionTitle"></p>
+            <p>Current Price: $<span id="bidCurrentPrice"></span></p>
+            <div class="form-group">
+                <label for="bidAmount">Your Bid ($)</label>
+                <input type="number" id="bidAmount" required min="0" step="0.01">
+            </div>
+            <button class="btn btn-primary" onclick="placeBid()">Place Bid</button>
+            <p id="bidMessage"></p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>BidMaster</h3>
+                    <p>The premier online bidding platform for unique items and collectibles.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="#">Home</a></li>
+                        <li><a href="#">Auctions</a></li>
+                        <li><a href="#">Categories</a></li>
+                        <li><a href="#">How It Works</a></li>
+                        <li><a href="#">About Us</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Help & Support</h3>
+                    <ul>
+                        <li><a href="#">FAQ</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Contact Support</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Newsletter</h3>
+                    <p>Subscribe to get updates on new auctions</p>
+                    <form>
+                        <input type="email" placeholder="Your email address" style="padding: 10px; width: 100%; margin-bottom: 10px; border-radius: 4px; border: none;">
+                        <button class="btn btn-primary" style="width: 100%;">Subscribe</button>
+                    </form>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 BidMaster Online Bidding System. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let currentAuctionTitle = '';
+
+        // Check if user is logged in on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkSession();
+            loadAuctions();
+        });
+
+        // Check user session
+        function checkSession() {
+            fetch('/check_session')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.logged_in) {
+                        document.getElementById('usernameDisplay').textContent = 'Hello, ' + data.username;
+                        document.getElementById('authButtons').style.display = 'none';
+                        document.getElementById('userActions').style.display = 'flex';
+                    } else {
+                        document.getElementById('authButtons').style.display = 'flex';
+                        document.getElementById('userActions').style.display = 'none';
+                        document.getElementById('usernameDisplay').textContent = '';
+                    }
+                });
+        }
+
+        // Show modals
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function showRegisterModal() {
+            document.getElementById('registerModal').style.display = 'block';
+        }
+
+        function showCreateAuctionModal() {
+            checkSession();
+            if (document.getElementById('userActions').style.display === 'none') {
+                alert('Please login to create an auction');
+                showLoginModal();
+                return;
+            }
+            document.getElementById('createAuctionModal').style.display = 'block';
+        }
+
+        function showBidModal(auctionTitle, currentPrice) {
+            checkSession();
+            if (document.getElementById('userActions').style.display === 'none') {
+                alert('Please login to place a bid');
+                showLoginModal();
+                return;
+            }
+            currentAuctionTitle = auctionTitle;
+            document.getElementById('bidAuctionTitle').textContent = auctionTitle;
+            document.getElementById('bidCurrentPrice').textContent = currentPrice;
+            document.getElementById('bidAmount').value = (parseFloat(currentPrice) + 1).toFixed(2);
+            document.getElementById('bidModal').style.display = 'block';
+        }
+
+        // Close modals
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Login function
+        function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({username, password})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('loginMessage').textContent = data.message;
+                    document.getElementById('loginMessage').style.color = 'green';
+                    closeModal('loginModal');
+                    checkSession();
+                    loadAuctions();
+                } else {
+                    document.getElementById('loginMessage').textContent = data.message;
+                    document.getElementById('loginMessage').style.color = 'red';
+                }
+            });
+        }
+
+        // Register function
+        function register() {
+            const username = document.getElementById('registerUsername').value;
+            const password = document.getElementById('registerPassword').value;
+
+            fetch('/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({username, password})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('registerMessage').textContent = data.message;
+                    document.getElementById('registerMessage').style.color = 'green';
+                    setTimeout(() => {
+                        closeModal('registerModal');
+                        showLoginModal();
+                    }, 1000);
+                } else {
+                    document.getElementById('registerMessage').textContent = data.message;
+                    document.getElementById('registerMessage').style.color = 'red';
+                }
+            });
+        }
+
+        // Load auctions
+        function loadAuctions() {
+            fetch('/auctions')
+                .then(response => response.json())
+                .then(data => {
+                    let content = '<div class="section-title"><h2>Active Auctions</h2><p>Check out these exclusive items with active bidding</p></div>';
+
+                    if (data.auctions.length === 0) {
+                        content += `
+                            <div class="empty-state">
+                                <i class="fas fa-box-open"></i>
+                                <h3>No Active Auctions</h3>
+                                <p>There are currently no active auctions. Be the first to create one!</p>
+                                <button class="btn btn-primary" onclick="showCreateAuctionModal()">
+                                    <i class="fas fa-plus"></i> Create Auction
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        content += '<div class="auction-grid">';
+                        data.auctions.forEach(auction => {
+                            content += `
+                                <div class="auction-card">
+                                    <div class="auction-image">
+                                        <i class="fas fa-gavel fa-3x"></i>
+                                    </div>
+                                    <div class="auction-details">
+                                        <h3>${auction.title}</h3>
+                                        <p>${auction.description}</p>
+                                        <div class="auction-price">$${auction.current_price.toFixed(2)}</div>
+                                        <div class="auction-meta">
+                                            <div class="countdown">${auction.time_left} left</div>
+                                            <div class="bids">${auction.bids_count} bids</div>
+                                        </div>
+                                        <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="showBidModal('${auction.title}', ${auction.current_price})">Place Bid</button>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        content += '</div>';
+                    }
+
+                    document.getElementById('contentArea').innerHTML = content;
+                });
+        }
+
+        // Create auction
+        function createAuction() {
+            const title = document.getElementById('auctionTitle').value;
+            const description = document.getElementById('auctionDescription').value;
+            const startPrice = document.getElementById('auctionStartPrice').value;
+            const duration = document.getElementById('auctionDuration').value;
+
+            fetch('/create_auction', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({title, description, start_price: startPrice, duration})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('createAuctionMessage').textContent = data.message;
+                    document.getElementById('createAuctionMessage').style.color = 'green';
+                    setTimeout(() => {
+                        closeModal('createAuctionModal');
+                        loadAuctions();
+                    }, 1000);
+                } else {
+                    document.getElementById('createAuctionMessage').textContent = data.message;
+                    document.getElementById('createAuctionMessage').style.color = 'red';
+                }
+            });
+        }
+
+        // Place bid
+        function placeBid() {
+            const amount = document.getElementById('bidAmount').value;
+
+            fetch('/place_bid', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({auction_title: currentAuctionTitle, amount})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('bidMessage').textContent = data.message;
+                    document.getElementById('bidMessage').style.color = 'green';
+                    setTimeout(() => {
+                        closeModal('bidModal');
+                        loadAuctions();
+                    }, 1000);
+                } else {
+                    document.getElementById('bidMessage').textContent = data.message;
+                    document.getElementById('bidMessage').style.color = 'red';
+                }
+            });
+        }
+
+        // Logout
+        function logout() {
+            fetch('/logout')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        checkSession();
+                        loadAuctions();
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+    "users": {
+        "dhruv@gmail.com": "123456",
+        "kartik@gmail.com": "123456"
+    },
+    "auctions": [
+        {
+            "title": "gold",
+            "description": "Antique",
+            "start_price": 100.0,
+            "current_price": 100.0,
+            "owner": "dhruv@gmail.com",
+            "highest_bidder": null,
+            "status": "active",
+            "created_at": "2025-09-11T23:42:20.445281",
+            "end_time": "2025-09-12T23:42:20.445281",
+            "bids": []
+        }
+    ]
+}
